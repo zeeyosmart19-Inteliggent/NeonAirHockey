@@ -160,6 +160,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
 @media(max-aspect-ratio:1/1){#menu{width:100%;background:linear-gradient(180deg,rgba(var(--panel),.97) 70%,rgba(var(--panel),.75));padding:18px 20px}#menu>*{max-width:520px;margin-inline:auto}.arenas button{aspect-ratio:2/1}}
 @media(max-height:860px) and (min-aspect-ratio:1/1){.arenas button{aspect-ratio:2.7/1}h1{font-size:40px!important}#rank{margin-top:10px}.opts{gap:7px}.seg button{padding:4px}.trails button{height:28px}.trails button:before{inset:7px 10px}}@media(max-height:700px) and (min-aspect-ratio:1/1){#adesc{display:none}.arenas{grid-template-columns:repeat(4,1fr)}.arenas button{aspect-ratio:1.25/1}.arenas span{font-size:12px;padding:12px 6px 4px;line-height:1.1}}
 @media(prefers-reduced-motion:reduce){#banner.on{animation-name:bnr}@keyframes bnr{0%,100%{opacity:0}15%,80%{opacity:1}}}
+#ver{position:fixed;right:8px;bottom:4px;z-index:5;font:11px 'Oxanium',monospace;color:#ffffff55;pointer-events:none}body:not(.menu) #ver{display:none}
 
 </style>
 </head>
@@ -246,6 +247,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
   <div id="shGrid"></div>
 </div>
 <div id="load"><b></b></div>
+<div id="ver">build 1218-1619</div>
 
 <script type="importmap">
 {"imports":{
@@ -1166,10 +1168,13 @@ async function applyArena(id, save = true) {
 for (const k of ORDER) { const b = document.createElement('button'); b.dataset.a = k; b.style.backgroundImage = `url(${art(k + '_thumb')})`; b.innerHTML = `<span>${ARENAS[k].name}</span>`; b.onclick = () => { audioOn(); sfx.click(); applyArena(k); }; $('arenas').append(b); }
 const codeInput = () => { const i = $('iCode'); i.value = i.value.replace(/\D/g, '').slice(0, 6); $('bJoin').disabled = i.value.length !== 6; };
 $('iCode').oninput = () => { codeInput(); $('jErr').textContent = ''; }; $('iName').value = set.name; $('iName').oninput = e => { set.name = e.target.value.trim(); saveSet(); };
-let pressed = null, clicked = 0;        // if the browser swallows a click (busy moment, finger slid a little), press the button anyway
-document.addEventListener('pointerdown', e => { pressed = e.target.closest?.('button'); }, true);
+// Buttons must always work. If anything (an invisible layer, a busy browser, a finger that slid a little) swallows the click,
+// find the button under the pointer ourselves and press it.
+let pressed = null, clicked = 0;
+const buttonAt = (x, y) => { for (const el of document.elementsFromPoint(x, y)) { if (el.closest('input,select,textarea,a,summary,label')) return null; const b = el.closest('button'); if (b && !b.disabled) return b; } return null; };
+document.addEventListener('pointerdown', e => { pressed = buttonAt(e.clientX, e.clientY); }, true);
 document.addEventListener('click', () => { clicked = performance.now(); }, true);
-document.addEventListener('pointerup', e => { const b = pressed, t = performance.now(); pressed = null; if (!b || b.disabled) return; const q = b.getBoundingClientRect(); if (e.clientX < q.left - 8 || e.clientX > q.right + 8 || e.clientY < q.top - 8 || e.clientY > q.bottom + 8) return; setTimeout(() => { if (clicked < t && b.isConnected) b.click(); }, 120); }, true);
+document.addEventListener('pointerup', e => { const b = pressed, t = performance.now(), x = e.clientX, y = e.clientY; pressed = null; if (!b) return; setTimeout(() => { if (clicked < t && b.isConnected && !b.disabled && buttonAt(x, y) === b) b.click(); }, 60); }, true);
 const speedSeg = () => seg($('segSpeed'), [[1, 'Normal'], [1.3, 'Fast'], [1.6, 'Faster']], set.speed, v => { set.speed = v; saveSet(); speedSeg(); }); speedSeg();
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { sfx.click(); tab(b.dataset.go); };
 $('bPlay').onclick = () => startMatch('quick'); $('bTour').onclick = () => tab('tour'); $('bOnline').onclick = () => { tab('online'); codeInput(); };
@@ -1272,6 +1277,10 @@ addEventListener('resize', resize); resize();
 if (new URLSearchParams(location.search).has('debug')) window.__nah = { bank, SKINS, malletP, dress, equip, openShop, finish, G, scene, renderer, camera,  me, op, net, ev, eff, view, set, prog, LEVELS, think, get pucks() { return pucks; }, get orbs() { return orbs; }, get state() { return state; }, set state(v) { state = v; }, update, setEvent, addOrb, applyPower, startMatch, serve, applyArena, toImage, setPaused(v) { paused = v; } };
 applyArena(set.arena, false).then(() => { attract(); refreshMenu(); $('load').classList.add('off'); requestAnimationFrame(frame); const rest = ORDER.filter(k => k !== set.arena); const next = () => { const k = rest.shift(); if (k) getTex(k).then(() => setTimeout(next, 400)); }; setTimeout(next, 900); const r = new URLSearchParams(location.search).get('room'); if (/^\d{6}$/.test(r || '')) { tab('online'); $('iCode').value = r; codeInput(); } })
   .catch(e => { console.error(e); $('load').innerHTML = '<p>The game could not start. It needs a browser with WebGL 2 and hardware acceleration turned on.</p>'; });
+
+// show any error on screen, so a problem can be reported instead of silently breaking the game
+{ let n = 0; const show = m => { if (n++ > 2) return; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 14px;border-radius:10px;background:#300;color:#fff;font:13px/1.35 monospace;pointer-events:none;white-space:pre-wrap'; d.textContent = 'Error: ' + m; document.body.append(d); setTimeout(() => d.remove(), 20000); };
+  addEventListener('error', e => show(e.message + ' (' + (e.lineno || '?') + ')')); addEventListener('unhandledrejection', e => show(String(e.reason?.message || e.reason))); }
 
 </script>
 </body>
