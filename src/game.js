@@ -780,8 +780,8 @@ $('iCode').oninput = () => { codeInput(); $('jErr').textContent = ''; }; $('iNam
 let pressed = null, clicked = 0;
 const buttonAt = (x, y) => { for (const el of document.elementsFromPoint(x, y)) { if (el.closest('input,select,textarea,a,summary,label')) return null; const b = el.closest('button'); if (b && !b.disabled) return b; } return null; };
 document.addEventListener('pointerdown', e => { pressed = buttonAt(e.clientX, e.clientY); }, true);
-document.addEventListener('click', () => { clicked = performance.now(); }, true);
-document.addEventListener('pointerup', e => { const b = pressed, t = performance.now(), x = e.clientX, y = e.clientY; pressed = null; if (!b) return; setTimeout(() => { if (clicked < t && b.isConnected && !b.disabled && buttonAt(x, y) === b) b.click(); }, 60); }, true);
+let clickedEl = null; document.addEventListener('click', e => { clicked = performance.now(); clickedEl = e.target; }, true);
+document.addEventListener('pointerup', e => { const b = pressed, t = performance.now(), x = e.clientX, y = e.clientY; pressed = null; if (!b) return; setTimeout(() => { if ((clicked < t || !b.contains(clickedEl)) && b.isConnected && !b.disabled && buttonAt(x, y) === b) b.click(); }, 60); }, true);
 const speedSeg = () => seg($('segSpeed'), [[1, 'Normal'], [1.3, 'Fast'], [1.6, 'Faster']], set.speed, v => { set.speed = v; saveSet(); speedSeg(); }); speedSeg();
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { sfx.click(); tab(b.dataset.go); };
 $('bPlay').onclick = () => startMatch('quick'); $('bTour').onclick = () => tab('tour'); $('bOnline').onclick = () => { tab('online'); codeInput(); };
