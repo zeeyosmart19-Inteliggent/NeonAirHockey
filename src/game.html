@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Neon Air Hockey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow+Semi+Condensed:wght@500;600;700&family=Grenze+Gotisch:wght@700;800&family=Josefin+Sans:wght@700&family=Nixie+One&family=Noto+Sans:wght@600&family=Nunito:wght@900&family=Orbitron:wght@700;900&family=Oxanium:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body class="menu">
+<div id="stage"></div>
+<div id="bars"><i></i><b>REPLAY</b><i></i></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div class="pill" id="pMe"><span id="nMe">You</span><b class="me" id="vMe">0</b></div>
+  <div class="pill" id="pOp"><span id="nOp">CPU</span><b class="op" id="vOp">0</b></div>
+  <div class="pill opt"><span>Rally</span><b class="me" id="vRally">0</b></div>
+  <div class="pill opt"><span>Top speed</span><b class="op" id="vTop">0</b></div>
+  <button class="pill opt" id="bLevel">Level: Normal</button>
+  <button class="pill" id="bPause"><svg viewBox="0 0 16 16"><path d="M3 2h3.5v12H3zM9.500 2H13v12H9.500z"/></svg>Pause</button>
+  <button class="pill" id="bSound"><svg viewBox="0 0 16 16"><path d="M1 5.500h3L8 2v12L4 10.500H1z"/><path class="w" d="M10 5c1.600 1.600 1.600 4.400 0 6M12 3c2.800 2.800 2.800 7.200 0 10" fill="none" stroke="currentColor" stroke-width="1.500"/></svg>Sound</button>
+</div>
+<div id="effects"></div>
+<div id="emotes"><button>😂</button><button>😮</button><button>🔥</button><button>👏</button><button>😭</button></div>
+<div id="bubble"></div>
+<div id="banner"><div id="bt"></div><div id="bs"></div></div>
+<div id="toasts"></div>
+
+<main id="menu">
+  <header>
+    <h1 id="title"></h1>
+    <div id="rank"><b id="rkL">1</b><span><em id="rkN">Rookie</em><i><u id="rkB"></u></i></span><button id="bShop"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10l4 5.500-9 11-9-11z" fill="#3fd8ff"/><path d="M5 2l5 5.500L15 2zM1 7.500h18L10 18.500z" fill="#fff" opacity=".35"/><path d="M6 7.500h8l-4 11z" fill="#fff" opacity=".45"/></svg><span id="mCr">0</span><b>Shop</b></button></div>
+  </header>
+
+  <section data-tab="home">
+    <div class="arenas" id="arenas"></div>
+    <p id="adesc"></p>
+    <div class="opts">
+      <label>Difficulty<div class="seg" id="segLevel"></div></label>
+      <label>Rules<div class="seg" id="segRules"></div></label>
+      <label>Puck trail<div class="seg trails" id="segTrail"></div></label>
+    </div>
+    <div class="cta">
+      <button class="go" id="bPlay">Play</button>
+      <button id="bTour">Tour</button>
+      <button id="bOnline">Play a friend</button>
+    </div>
+  </section>
+
+  <section data-tab="tour" hidden>
+    <h2>The Tour</h2>
+    <p>Beat four champions, one in each arena. They get tougher.</p>
+    <ol id="tourList"></ol>
+    <div class="cta"><button class="go" id="bTourGo">Start match</button><button data-go="home">Back</button></div>
+  </section>
+
+  <section data-tab="online" hidden>
+    <h2>Play a friend</h2>
+    <p>One of you creates a room. The other types in its 6-digit code.</p>
+    <label class="field">Your name<input id="iName" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Player"></label>
+    <div class="cta col"><button class="go" id="bHost">Create a room</button></div>
+    <label class="field">Room code<input id="iCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></label>
+    <p class="err" id="jErr" role="alert"></p>
+    <div class="cta"><button class="go" id="bJoin" disabled>Join room</button><button data-go="home">Back</button></div>
+  </section>
+
+  <section data-tab="lobby" hidden>
+    <h2 id="lbH">Your room</h2>
+    <div id="lbCode"></div>
+    <p id="lbMsg"></p>
+    <div class="vs"><span class="me" id="lbMe"></span><i>vs</i><span class="op" id="lbOp">waiting…</span></div>
+    <div class="cta"><button class="go" id="bStart" disabled>Start match</button><button id="bCopy">Copy code</button><button id="bLeave">Leave</button></div>
+  </section>
+</main>
+
+<div class="sheet" id="pause"><div><h2>Paused</h2><div class="cta col"><button class="go" id="bResume">Resume</button><button id="bRestart">Restart match</button><button id="bQuit">Quit to menu</button></div><label>Mouse speed<div class="seg" id="segSpeed"></div></label></div></div>
+<div class="sheet" id="end"><div>
+  <h2 id="eT"></h2><div id="eS"></div><div id="eStats"></div>
+  <div id="eXp"><span id="eXpT"></span><i><u id="eXpB"></u></i></div>
+  <div class="cta"><button class="go" id="bAgain">Play again</button><button id="bEndShop">Shop</button><button id="bEndMenu">Menu</button></div>
+  <p id="eCr" class="cr"></p><div id="eDrop" hidden></div>
+  <p id="eMsg"></p>
+</div></div>
+<div id="shop" role="dialog" aria-label="Shop">
+  <header><h2>Shop</h2><div id="shBal" class="cr"><span id="shCr">0</span></div><button id="shClose">Done</button></header>
+  <aside id="shView"><div id="shStage"><img id="shImg" alt=""></div><div id="shInfo"><h3 id="shName"></h3><p id="shRar"></p><div class="cta"><button class="go" id="shBuy"></button></div><p id="shNote"></p></div>
+    <details><summary>Earn crystals and free skins</summary><p>Every match pays crystals. Harder opponents pay more, and your first win each day adds 20,000.</p><p>Each win also has a 1 in 5 chance to drop a free skin:</p><ul id="shOdds"></ul></details></aside>
+  <nav id="shTabs"></nav>
+  <div id="shGrid"></div>
+</div>
+<div id="load"><b></b></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<!--__ART__-->
+<script type="module">
+/*__SCRIPT__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+export {THREE};
+const PI=Math.PI,V3=THREE.Vector3;
+// ---------- procedural textures (tileable) ----------
+const hsh=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1442695041)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const md=(a,n)=>((a%n)+n)%n,mix=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const ns=(u,v,p,s=0)=>{const x=u*p,y=v*p,i=Math.floor(x),j=Math.floor(y),a=ss(0,1,x-i),b=ss(0,1,y-j),q=(m,n)=>hsh(md(m,p),md(n,p),s);return mix(mix(q(i,j),q(i+1,j),a),mix(q(i,j+1),q(i+1,j+1),a),b)};
+const fb=(u,v,p,s=0,o=5)=>{let r=0,a=.5,t=0;for(let i=0;i<o;i++){r+=a*ns(u,v,p,s+i);t+=a;a*=.5;p*=2}return r/t};
+const wo=(u,v,p,s=0)=>{const x=u*p,y=v*p,i=Math.floor(x),j=Math.floor(y);let a=9,b=9,id=0;for(let m=-1;m<2;m++)for(let n=-1;n<2;n++){const I=md(i+m,p),J=md(j+n,p),dx=i+m+hsh(I,J,s)-x,dy=j+n+hsh(I,J,s+9)-y,d=Math.sqrt(dx*dx+dy*dy);if(d<a){b=a;a=d;id=hsh(I,J,s+5)}else if(d<b)b=d}return[a,b,id]};
+const rgb=h=>{const c=new THREE.Color(h);return[c.r**(1/2.2),c.g**(1/2.2),c.b**(1/2.2)]},m3=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),mu=(a,k)=>a.map(x=>x*k);
+const cache={},N=320;
+function tx(key,f,o={}){const K=key+JSON.stringify(o);if(cache[K])return cache[K];
+ const mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},A=mk(),B=mk(),C=mk(),H=new Float32Array(N*N),ga=A.getContext('2d'),da=ga.createImageData(N,N),gc=C.getContext('2d'),dc=gc.createImageData(N,N);let hasE=false;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const r=f(x/N,y/N),i=y*N+x;H[i]=r.h||0;for(let k=0;k<3;k++){da.data[i*4+k]=cl(r.c[k])*255;if(r.e){dc.data[i*4+k]=cl(r.e[k])*255;hasE=true}}da.data[i*4+3]=dc.data[i*4+3]=255}
+ ga.putImageData(da,0,0);gc.putImageData(dc,0,0);const gb=B.getContext('2d'),db=gb.createImageData(N,N),s=(o.n??1)*N/40;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,g=(a,b)=>H[md(b,N)*N+md(a,N)],dx=(g(x-1,y)-g(x+1,y))*s,dy=(g(x,y+1)-g(x,y-1))*s*-1,l=Math.hypot(dx,dy,1);db.data[i*4]=(dx/l*.5+.5)*255;db.data[i*4+1]=(-dy/l*.5+.5)*255;db.data[i*4+2]=(1/l*.5+.5)*255;db.data[i*4+3]=255}
+ gb.putImageData(db,0,0);const T=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;const q=o.rep||[2,1];t.repeat.set(q[0],q[1]);return t};
+ return cache[K]=new THREE.MeshPhysicalMaterial({map:T(A,1),normalMap:T(B),roughness:o.r??.6,metalness:o.m??0,clearcoat:o.cc??0,clearcoatRoughness:.15,...(hasE?{emissive:0xffffff,emissiveMap:T(C,1),emissiveIntensity:o.ei??2}:{}),...(o.x||{})})}
+const SM={};const sm=(k,f)=>SM[k]??=f();
+export const pla=(c,r=.3)=>sm('p'+c+r,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:r,clearcoat:.6,clearcoatRoughness:.12}));
+export const mt=(c,r=.5)=>sm('m'+c+r,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:.75}));
+export const met=(c,r=.24)=>sm('e'+c+r,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:r,metalness:1}));
+export const em=(c,i=2)=>sm('l'+c+i,()=>new THREE.MeshPhysicalMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.5}));
+export const gem=(c,g=.35)=>sm('g'+c+g,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:.06,metalness:.35,clearcoat:1,clearcoatRoughness:.02,emissive:c,emissiveIntensity:g,flatShading:true}));
+export const gls=(c=0xffffff,r=.02,ior=1.35)=>sm('t'+c+r+ior,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:r,transmission:1,ior,thickness:.1}));
+export const pearl=(c=0xfff2ea)=>sm('q'+c,()=>new THREE.MeshPhysicalMaterial({color:c,roughness:.18,clearcoat:1,iridescence:1,iridescenceIOR:1.8,sheen:.5}));
+export const GO=met(0xffb83a,.2),SI=met(0xdfe6ee,.18),CO=met(0xd9743a,.28),BZ=met(0xa87434,.34),IR=met(0x5b6068,.42),BK=met(0x1b1c24,.3),CH=met(0xf4f7ff,.05);
+const hm=(k,c,m,o)=>{const C=rgb(c);return tx(k+c,(u,v)=>{const w=wo(u,v,9),n=fb(u,v,6,3);return{c:mu(C,.72+.4*n+(.3*w[0])),h:w[0]*.5+n*.2}},{r:.3,m:1,n:.6,...o})};
+export const ham=(c,o)=>hm('ham',c,1,o);
+export const wood=(c=0x8a5528,d=0x4a2810,o)=>{const a=rgb(c),b=rgb(d);return tx('wo'+c+d,(u,v)=>{const g=fb(u,v*.999,4,1),r=Math.sin((v*7+g*2.4)*PI*4)*.5+.5,f=ns(u*1,v,64,4)*.5+ns(u,v,128,5)*.5,pl=Math.abs(md(u*4,1)-.5)>.485?1:0;return{c:mu(m3(a,b,r*.7),(.75+f*.45)*(pl?.25:1)),h:-r*.2+f*.12-pl*.7}},{r:.55,cc:.15,n:.5,...o})};
+export const stone=(c=0x8b8578,o)=>{const a=rgb(c);return tx('st'+c,(u,v)=>{const n=fb(u,v,5,2,6),w=wo(u,v,5,4),cr=1-ss(0,.07,w[1]-w[0]),p=ss(.62,.75,ns(u,v,40,7));return{c:mu(a,(.55+n*.85)*(1-cr*.55)*(1-p*.35)),h:n*.9-cr*.6-p*.25}},{r:.9,n:.8,...o})};
+export const marble=(c=0xf2efe9,d=0x7a7684,o)=>{const a=rgb(c),b=rgb(d);return tx('mb'+c+d,(u,v)=>{const n=fb(u,v,4,3,6),k=Math.pow(1-Math.abs(Math.sin((u+v)*PI*3+n*9)),5),k2=Math.pow(1-Math.abs(Math.sin((u-v)*PI*2+fb(u,v,6,9)*11)),9);return{c:m3(a,b,cl(k*.8+k2*.6+n*.15)),h:0}},{r:.14,cc:1,...o})};
+export const rust=(c=0x6e6a66,d=0x8a3c14,o)=>{const a=rgb(c),b=rgb(d);return tx('ru'+c+d,(u,v)=>{const n=fb(u,v,5,6,6),k=ss(.44,.6,n),s=ns(u,v,90,3);return{c:mu(m3(a,b,k),.65+s*.5),h:k*s*.6+n*.3}},{r:.6,m:.55,n:.8,...o})};
+export const scale=(c,d,o={})=>{const a=rgb(c),b=rgb(d),p=o.p||12;return tx('sc'+c+d+p,(u,v)=>{let y=v*p,j=Math.floor(y),x=u*p+(j&1)*.5,fx=md(x,1)-.5,fy=md(y,1),r=Math.hypot(fx*1.5,fy-.05),top=r<.85;const n=hsh(Math.floor(x),j,3),q=top?1-r:0;return{c:mu(m3(b,a,cl(q*1.5+(n-.5)*.35)),top?1:.3),h:q*1.2}},{r:.3,cc:.7,n:1,...o})};
+export const lava=(c=0x1d1412,e=0xff5a12,o)=>{const a=rgb(c),g=rgb(e);return tx('lv'+c+e,(u,v)=>{const q=fb(u,v,5,8)*.06,w=wo(u+q,v+q,6,2),k=1-ss(0,.16,w[1]-w[0]),n=fb(u,v,12,1);return{c:mu(a,.6+n),h:(1-k)*.8+n*.3,e:mu(m3(g,[1,.9,.5],k*k*.6),k)}},{r:.85,n:1,ei:2.6,...o})};
+export const ice=(c=0x9fdcff,d=0xf2fcff,o)=>{const a=rgb(c),b=rgb(d);return tx('ic'+c+d,(u,v)=>{const w=wo(u,v,5,12),n=fb(u,v,6,4),k=1-ss(0,.05,w[1]-w[0]);return{c:m3(a,b,cl(k*.9+n*.5)),h:w[0]*.4+n*.3}},{r:.1,cc:1,n:.5,x:{emissive:c,emissiveIntensity:.12},...o})};
+export const galaxy=(c=0x3a1a8c,d=0x0a0620,e=0xff5ad0,o)=>{const a=rgb(c),b=rgb(d),g=rgb(e);return tx('gx'+c+d+e,(u,v)=>{const n=fb(u,v,4,5,6),m=fb(u,v,5,15,6),s=hsh(u*N|0,v*N|0,4)>.988?1:0,q=ss(.45,.75,n),k=ss(.5,.8,m),C=m3(m3(b,a,q),g,k*.8);return{c:mu(C,.4),e:s?[1,1,1]:mu(C,.35+q*.6),h:0}},{r:.1,cc:1,ei:1.5,...o})};
+export const carbon=(c=0x2b2d33,o)=>{const a=rgb(c);return tx('cb'+c,(u,v)=>{const p=20,x=Math.floor(u*p),y=Math.floor(v*p),k=(x+y)&1,f=k?md(u*p,1):md(v*p,1),q=Math.sin(f*PI);return{c:mu(a,.4+q*(k?1.1:.75)),h:q*.3}},{r:.3,m:.4,cc:1,n:.5,...o})};
+export const fur=(c,d,o)=>{const a=rgb(c),b=rgb(d??c);return tx('fu'+c+d,(u,v)=>{const n=ns(u,v*.25+Math.sin(u*PI*6)*.01,80,3)*.6+ns(u,v,40,6)*.4,k=fb(u,v,4,2);return{c:mu(m3(a,b,ss(.35,.7,k)),.55+n*.75),h:n}},{r:.95,n:.7,...o})};
+export const moss=(c=0x4c7a24,d=0x7fa83a,o)=>{const a=rgb(c),b=rgb(d);return tx('ms'+c+d,(u,v)=>{const n=fb(u,v,14,3,4),w=wo(u,v,22,4)[0];return{c:mu(m3(a,b,n),.45+(1-w)*.75),h:(1-w)*.8+n*.4}},{r:1,n:1,...o})};
+export const leather=(c,o)=>{const a=rgb(c);return tx('le'+c,(u,v)=>{const w=wo(u,v,24,4),k=ss(0,.3,w[1]-w[0]),n=fb(u,v,4,2);return{c:mu(a,(.55+n*.6)*(.6+k*.4)),h:k*.35}},{r:.55,cc:.2,...o})};
+export const bone=(c=0xe9dcbc,o)=>{const a=rgb(c);return tx('bo'+c,(u,v)=>{const n=fb(u,v,6,7,6),w=wo(u,v,6,14),k=1-ss(0,.04,w[1]-w[0]);return{c:mu(m3(a,[.45,.32,.18],ss(.5,.85,n)*.7),1-k*.45),h:n*.4-k*.4}},{r:.6,cc:.1,n:.6,...o})};
+export const water=(c=0x0d5f9c,d=0x5fd8f0,o)=>{const a=rgb(c),b=rgb(d);return tx('wa'+c+d,(u,v)=>{const q=fb(u,v,5,3)*.1,w=wo(u+q,v+q,7,2),k=Math.pow(cl(1-(w[1]-w[0])*2),3);return{c:m3(a,b,k),h:k*.4+q*3}},{r:.05,cc:1,n:.6,...o})};
+export const strp=(c,d,n=8,o)=>{const a=rgb(c),b=rgb(d);return tx('sp'+c+d+n,(u,v)=>({c:md(u*n,1)<.5?a:b,h:0}),{r:.35,cc:.6,rep:[1,1],...o})};
+export const chk=(c,d,n=8,o)=>{const a=rgb(c),b=rgb(d);return tx('ck'+c+d+n,(u,v)=>({c:(Math.floor(u*n)+Math.floor(v*n))&1?a:b,h:0}),{r:.2,cc:1,rep:[1,1],...o})};
+export const runes=(c=0x2a2a34,e=0x46e0ff,o)=>{const a=rgb(c),g=rgb(e);return tx('rn'+c+e,(u,v)=>{const p=12,x=md(u*p,1),y=md(v*p,1),i=Math.floor(u*p),j=Math.floor(v*p),r=k=>hsh(i,j,k)>.45,L=(A,B,C,D)=>{const dx=C-A,dy=D-B,t=cl(((x-A)*dx+(y-B)*dy)/(dx*dx+dy*dy));return Math.hypot(x-A-dx*t,y-B-dy*t)};let d=L(.5,.2,.5,.8);if(r(1))d=Math.min(d,L(.5,.2,.75,.4));if(r(2))d=Math.min(d,L(.5,.5,.25,.3));if(r(3))d=Math.min(d,L(.5,.5,.75,.75));if(r(4))d=Math.min(d,L(.5,.8,.25,.6));const k=1-ss(.03,.07,d),n=fb(u,v,8,2);return{c:mu(a,.6+n*.8),h:-k*.6+n*.3,e:mu(g,k)}},{r:.5,m:.3,ei:2.4,rep:[2,2],...o})};
+export const bread=(c,o)=>{const a=rgb(c);return tx('br'+c,(u,v)=>{const n=fb(u,v,4,2,4),p=fb(u,v,30,6,3);return{c:mu(a,.7+n*.45+p*.15),h:n*.3+p*.12}},{r:.45,n:.5,...o})};
+// ---------- modelling ----------
+let cur;export const setRoot=g=>cur=g;
+export const add=(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{if(m.normalMap&&g.attributes.uv){if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);g.computeTangents()}const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);cur.add(o);return o};
+export const grp=(x,y,z,rx,ry,rz,s,f)=>{const p=cur,g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);Array.isArray(s)?g.scale.set(...s):g.scale.setScalar(s);p.add(g);cur=g;f();cur=p;return g};
+export const sph=(r,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const o=add(new THREE.SphereGeometry(r,40,28),m,x,y,z,rx,ry,rz);o.scale.set(sx,sy,sz);return o};
+export const dome=(r,m,x=0,y=0,z=0,sy=1,a=PI/2)=>{const o=add(new THREE.SphereGeometry(r,48,24,0,PI*2,0,a),m,x,y,z);o.scale.y=sy;return o};
+export const cyl=(a,b,h,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,n=48)=>add(new THREE.CylinderGeometry(a,b,h,n),m,x,y+(rx||rz?0:h/2),z,rx,ry,rz);
+export const cone=(r,h,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,n=32)=>add(new THREE.ConeGeometry(r,h,n),m,x,y+(rx||rz?0:h/2),z,rx,ry,rz);
+export const tor=(R,r,m,y=0,x=0,z=0,n=96)=>add(new THREE.TorusGeometry(R,r,18,n),m,x,y,z,PI/2);
+export const torv=(R,r,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,a=PI*2)=>add(new THREE.TorusGeometry(R,r,16,80,a),m,x,y,z,rx,ry,rz);
+export const box=(a,b,c,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>add(new THREE.BoxGeometry(a,b,c),m,x,y,z,rx,ry,rz);
+export const lat=(p,m,x=0,y=0,z=0,n=96)=>{const c=new THREE.SplineCurve(p.map(q=>new THREE.Vector2(...q)));return add(new THREE.LatheGeometry(p.smooth?c.getPoints(60):p.map(q=>new THREE.Vector2(...q)),n),m,x,y,z)};
+export const slat=(p,m,x,y,z,n)=>{p.smooth=1;return lat(p,m,x,y,z,n)};
+export const poly=(k,r,m,x=0,y=0,z=0,sy=1,ry=0,rx=0)=>{const g=new THREE[{o:'OctahedronGeometry',i:'IcosahedronGeometry',d:'DodecahedronGeometry',t:'TetrahedronGeometry'}[k]](r);const o=add(g,m,x,y,z,rx,ry);o.scale.y=sy;return o};
+export const horn=(p,r0,r1,m,n=48,f=null)=>{const c=new THREE.CatmullRomCurve3(p.map(q=>new V3(...q))),g=new THREE.TubeGeometry(c,n,1,14),P=g.attributes.position,q=new V3(),w=new V3();for(let i=0;i<=n;i++){const t=i/n;c.getPointAt(t,q);const r=f?f(t):mix(r0,r1,t);for(let j=0;j<=14;j++){const k=i*15+j;w.fromBufferAttribute(P,k).sub(q).multiplyScalar(r).add(q);P.setXYZ(k,w.x,w.y,w.z)}}return add(g,m)};
+export const ring=(n,r,f,a0=0)=>{for(let i=0;i<n;i++){const a=a0+i/n*PI*2;grp(Math.sin(a)*r,0,Math.cos(a)*r,0,a,0,1,()=>f(i,a))}};   // local +z points outwards
+export const ext=(pts,d,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,b=.012)=>{const s=pts instanceof THREE.Shape?pts:new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:3,curveSegments:20});g.translate(0,0,-d/2);return add(g,m,x,y,z,rx,ry,rz)};
+export const rad=(f,n=240)=>Array.from({length:n},(_,i)=>{const a=i/n*PI*2,r=f(a);return[Math.sin(a)*r,Math.cos(a)*r]});
+export const flat=(f,h,m,y=0,b=.02,n)=>ext(rad(f,n),h-b*2,m,0,y+h/2,0,-PI/2,0,0,b);
+export const star=(n,R,r)=>Array.from({length:n*2},(_,i)=>{const a=i/n*PI,q=i&1?r:R;return[Math.sin(a)*q,Math.cos(a)*q]});
+export const heart=(s=1)=>{const h=new THREE.Shape();h.moveTo(0,-.5*s);h.bezierCurveTo(-.9*s,.1*s,-.45*s,.75*s,0,.3*s);h.bezierCurveTo(.45*s,.75*s,.9*s,.1*s,0,-.5*s);return h};
+export const disc=(r,m,y,x=0,z=0)=>add(new THREE.CircleGeometry(r,72),m,x,y,z,-PI/2);
+export const rope=(R,r,m,y,n=34)=>ring(n,R,()=>sph(r,m,0,y,0,1.5,1,.8,0,0,.6));
+export const chain=(R,m,y,n=26,s=.034)=>ring(n,R,i=>add(new THREE.TorusGeometry(s,s*.32,8,20),m,0,y,0,i&1?PI/2:0,0,0).scale.set(1.35,1,1));
+export const studs=(n,R,y,r,m)=>ring(n,R,()=>dome(r,m,0,y,0));
+export const gems=(n,R,y,r,m,s)=>ring(n,R,()=>{poly('o',r,m,0,y,0,.7);tor(r*1.02,r*.2,s,y)});
+export const spikes=(n,R,y,r,h,m,t=1)=>ring(n,R,()=>cone(r,h,m,0,y,h*.35*Math.sin(t),t,0,0,10));
+// ---------- bases: every one returns the height of its top ----------
+export const dish=(b,t,i,w=.03)=>{slat([[.001,0],[.3,0],[.6,.005],[.652,.05],[.658,.12],[.62,.185],[.57,.18],[.54,.12],[.5,.1]],b);disc(.53,i||b,.102);if(t){tor(.6,w,t,.185);tor(.655,w*.5,t,.06)}return .102};
+export const slab=(b,t,i,h=.16)=>{lat([[0,0],[.62,0],[.655,.03],[.655,h-.04],[.62,h],[.5,h]],b);disc(.52,i||b,h+.001);if(t){tor(.575,.018,t,h);tor(.5,.014,t,h);tor(.657,.016,t,h*.5)}return h};
+export const mound=(b,h=.14)=>{slat([[.001,h],[.25,h],[.45,h*.85],[.6,h*.45],[.655,.04],[.65,0],[.3,0]],b);return h};
+export const tier=(a,b,c,t)=>{lat([[0,0],[.655,0],[.655,.07],[.62,.09],[.56,.09]],a);lat([[.56,.09],[.56,.14],[.53,.155],[.42,.155]],b);lat([[.42,.155],[.42,.2],[.39,.215],[0,.215]],c);if(t){tor(.62,.014,t,.092);tor(.54,.014,t,.156);tor(.405,.014,t,.212)}return .215};
+export const stem=(m,y,r=.13,h=.2)=>{slat([[r*1.7,0],[r*1.1,h*.12],[r*.75,h*.4],[r*.8,h*.75],[r*1.2,h]],m,0,y);return y+h};
+export const look=(y,f,s=1,t=-.6,z=0)=>grp(0,y,z,t,0,0,s,f);
+export const eyes=(x,y,z,r,w,p)=>{for(const s of[-1,1]){sph(r,w,s*x,y,z);if(p)sph(r*.55,p,s*x*.97,y+r*.06,z+r*.62)}};
+export const two=f=>{f(1);f(-1)};
+export const flame=(x,y,z,h,r,a=0xff4a08,b=0xffc43a)=>{const fl=(R,H,m,q)=>horn([[x,y,z],[x+q*.3*R,y+H*.35,z],[x-q*.35*R,y+H*.7,z],[x+q*.1*R,y+H,z]],0,0,m,26,t=>R*Math.pow(Math.sin(PI*Math.pow(cl(t*.93+.07),.55)),1)+.001);fl(r,h,em(a,2),1);grp(0,0,r*.55,0,0,0,1,()=>fl(r*.6,h*.62,em(b,2.4),-1))};
+export const leaf=(l,w,m,x,y,z,rx,ry,rz)=>{const s=new THREE.Shape();s.moveTo(0,0);s.quadraticCurveTo(w,l*.4,0,l);s.quadraticCurveTo(-w,l*.4,0,0);return ext(s,.006,m,x,y,z,rx,ry,rz,.006)};
+export const fan=(n,a0,a1,l,w,m,o={})=>{for(let i=0;i<n;i++){const t=n<2?.5:i/(n-1),a=mix(a0,a1,t),L=l*(o.f?o.f(t):1);leaf(L,w,Array.isArray(m)?m[i%m.length]:m,0,0,i*.004,0,0,-a)}};
+export const wing=(s,m,l=.5,o={})=>grp(s*(o.x??.1),o.y??.2,o.z??-.02,o.rx??-.9,s*(o.ry??.15),0,[s,1,1],()=>{const M=Array.isArray(m)?m:[m,m,m];[[9,1,.085],[8,.68,.075],[6,.4,.06]].forEach(([n,k,w],r)=>grp(0,0,r*.03,0,0,0,1,()=>fan(n,.15,1.9,l*k,w,M[r%M.length],{f:t=>1-.45*t})));horn([[0,0,.09],[l*.1,l*.3,.1],[l*.35,l*.42,.08],[l*.5,l*.6,.04]],.035,.012,M[2%M.length])});
+export const bat=(s,m,b,l=.5,o={})=>grp(s*(o.x??.08),o.y??.2,o.z??-.02,o.rx??-.9,s*.1,0,[s,1,1],()=>{const T=[[.12,1],[.62,.82],[.98,.42],[1,-.05]].map(p=>[p[0]*l,p[1]*l]),sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(...T[0]);for(let i=1;i<4;i++){const a=T[i-1],c=T[i];sh.quadraticCurveTo((a[0]+c[0])*.36,(a[1]+c[1])*.36,...c)}sh.quadraticCurveTo(l*.4,l*.05,0,0);ext(sh,.008,m,0,0,0,0,0,0,.005);T.forEach(t=>horn([[0,0,.012],[t[0]*.5+.02,t[1]*.5+.02,.03],[t[0],t[1],.012]],.022,.005,b))});
+// a beast head looking along +z
+export const beast=(m,o={})=>{const e=o.eye||em(0xffc020,2),s=o.sn??.3,d=o.dark||BK;sph(.2,m,0,0,0,1,.9,1.05);sph(.15,m,0,-.04,.15,o.w??.85,.62,s/.17);sph(.14,m,0,.05,-.1,1.1,1,1);
+ sph(.034,d,0,-.0,.15+s*.82,1.3,.8,.8);two(q=>{sph(.032,e,q*.095,.065,.15,1.2,.75,.7,0,q*.4,q*-.35);horn([[q*.04,.1,.2],[q*.1,.125,.16],[q*.17,.09,.08]],.022,.01,o.brow||m);if(o.ear)cone(o.ear[0],o.ear[1],o.em||m,q*(o.ear[2]??.12),.2,-.04,-.15,0,q*-.35,20).scale.z=.5;if(o.fang)cone(.016,.07,o.fm||bone(),q*.06,-.12,.1+s*.75,PI,0,0,8)});
+ sph(.11,o.jaw||m,0,-.13,.13,.85,.35,s/.15)};
+export const drg=(m,h,e,o={})=>{beast(m,{eye:e,sn:.34,w:.78,fang:1,brow:h});two(q=>{horn([[q*.1,.12,-.02],[q*.2,.24,-.12],[q*.24,.28,-.28],[q*.2,.36,-.42]],.045,.004,h);horn([[q*.17,.0,-.04],[q*.28,.03,-.12],[q*.36,.1,-.22]],.032,.003,h);horn([[q*.14,-.1,.06],[q*.24,-.12,-.02],[q*.3,-.08,-.1]],.024,.002,h);sph(.022,o.n||BK,q*.045,.035,.42);if(o.wh)horn([[q*.08,-.03,.38],[q*.22,-.02,.42],[q*.32,.06,.34],[q*.36,.02,.22]],.012,.002,o.wh)});for(let i=0;i<5;i++)cone(.022,.09-.008*i,h,0,.15-.015*Math.abs(i-1),.1-.08*i,-.5,0,0,8)};
+export const skull=(m,e,o={})=>{sph(.2,m,0,.05,0,1,.95,1.08);sph(.12,m,0,-.07,.1,1,.8,.8);box(.15,.09,.1,m,0,-.15,.12);two(q=>{sph(.056,mt(0x0a0708),q*.078,.03,.165,1,.95,.6);if(e)sph(.022,e,q*.078,.03,.196);sph(.045,m,q*.135,-.05,.11,1,.7,1)});cone(.026,.05,mt(0x0a0708),0,-.045,.2,-.2,0,0,3);for(let i=-3;i<4;i++)box(.017,.05,.02,o.t||m,i*.021,-.165,.172)};
+export const tent=(a,m,u,l=.5,r=.06,y=.1,c=1)=>grp(0,y,0,0,a,0,1,()=>{const p=[[0,0,.12],[.04*c,.08,.26],[-.03*c,.02,.42],[.05*c,.06,.52*l/.5],[.12*c,.16,.5*l/.5],[.07*c,.2,.42*l/.5]];horn(p,r,.008,m);if(u){const k=new THREE.CatmullRomCurve3(p.map(q=>new V3(...q)));for(let i=2;i<14;i++){const q=k.getPointAt(i/16),s=r*(1-i/17);sph(s*.3,u,q.x+s*.45,q.y+s*.75,q.z,1,.6,1)}}});
+export const blk=(n,s,m,f)=>{for(let i=0;i<n;i++)f(i,hsh(i,s,1),hsh(i,s,2),hsh(i,s,3))};
+export {PI,hsh,mix};
