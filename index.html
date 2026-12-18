@@ -82,7 +82,7 @@ p{color:var(--mut)}
 .arenas span{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;font-weight:700;background:linear-gradient(transparent,#000c)}
 #adesc{min-height:2.8em;margin:-2px 0}
 .opts{display:grid;gap:10px}
-label{display:grid;gap:5px;font-weight:600;font-size:15px;color:var(--mut)}
+label,.lab{display:grid;gap:5px;font-weight:600;font-size:15px;color:var(--mut)}
 .seg{display:flex;gap:4px;padding:4px;border-radius:11px;background:#ffffff12}
 .seg button{flex:1;padding:7px 4px;border-radius:8px;font-weight:600;color:var(--ink);transition:background .15s}
 .seg button:hover{background:#ffffff18}
@@ -195,9 +195,9 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
     <div class="arenas" id="arenas"></div>
     <p id="adesc"></p>
     <div class="opts">
-      <label>Difficulty<div class="seg" id="segLevel"></div></label>
-      <label>Rules<div class="seg" id="segRules"></div></label>
-      <label>Puck trail<div class="seg trails" id="segTrail"></div></label>
+      <div class="lab">Difficulty<div class="seg" id="segLevel"></div></div>
+      <div class="lab">Rules<div class="seg" id="segRules"></div></div>
+      <div class="lab">Puck trail<div class="seg trails" id="segTrail"></div></div>
     </div>
     <p class="keys">Keyboard: <b>Enter</b> play, <b>1-4</b> arena, <b>D</b> difficulty, <b>T</b> tour, <b>F</b> friend, <b>S</b> shop</p>
     <div class="cta">
@@ -233,7 +233,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
   </section>
 </main>
 
-<div class="sheet" id="pause"><div><h2>Paused</h2><div class="cta col"><button class="go" id="bResume">Resume</button><button id="bRestart">Restart match</button><button id="bQuit">Quit to menu</button></div><label>Mouse speed<div class="seg" id="segSpeed"></div></label></div></div>
+<div class="sheet" id="pause"><div><h2>Paused</h2><div class="cta col"><button class="go" id="bResume">Resume</button><button id="bRestart">Restart match</button><button id="bQuit">Quit to menu</button></div><div class="lab">Mouse speed<div class="seg" id="segSpeed"></div></div></div></div>
 <div class="sheet" id="end"><div>
   <h2 id="eT"></h2><div id="eS"></div><div id="eStats"></div>
   <div id="eXp"><span id="eXpT"></span><i><u id="eXpB"></u></i></div>
@@ -249,7 +249,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
   <div id="shGrid"></div>
 </div>
 <div id="load"><b></b></div>
-<div id="ver">build 1218-1625</div>
+<div id="ver">build 1218-1629</div>
 
 <script type="importmap">
 {"imports":{
@@ -1117,7 +1117,7 @@ function drawEffects() {
   if (state === 'attract') { for (const k in effEls) { effEls[k].remove(); delete effEls[k]; } return; }
   for (const w of ['me', 'op']) for (const k of ['big', 'shield', 'freeze']) { const id = w + k, left = (eff[w][k] || 0) - T; if (left > 0) { let e = effEls[id]; if (!e) { e = effEls[id] = document.createElement('div'); e.innerHTML = '<span></span><i></i>'; e.firstChild.textContent = (w === 'me' ? 'You: ' : G.opName + ': ') + { big: 'giant mallet', shield: 'goal shield', freeze: 'frozen' }[k]; e.style.color = css(POWERS[k].col); $('effects').append(e); } e.lastChild.style.transform = `scaleX(${left / POWERS[k].dur})`; } else if (effEls[id]) { effEls[id].remove(); delete effEls[id]; } }
 }
-function seg(el, items, cur, on) { el.replaceChildren(...items.map(([v, label, o = {}]) => { const b = document.createElement('button'); b.textContent = label; if (o.t) b.style.setProperty('--t', o.t); if (o.l) { b.disabled = true; b.dataset.l = o.l; } if (o.title) { b.title = o.title; b.setAttribute('aria-label', o.title); } b.className = v === cur ? 'on' : ''; b.setAttribute('aria-pressed', v === cur); b.onclick = () => { sfx.click(); on(v); refreshMenu(); }; return b; })); }
+function seg(el, items, cur, on) { el.replaceChildren(...items.map(([v, label, o = {}]) => { const b = document.createElement('button'); b.textContent = label; if (o.t) b.style.setProperty('--t', o.t); if (o.l) { b.disabled = true; b.dataset.l = o.l; } if (o.title) { b.title = o.title; b.setAttribute('aria-label', o.title); } b.className = v === cur ? 'on' : ''; b.setAttribute('aria-pressed', v === cur); b.onclick = e => { e.preventDefault(); e.stopPropagation(); sfx.click(); on(v); refreshMenu(); }; return b; })); }
 function refreshMenu() {
   $('mCr').textContent = fmt(bank.cr);
   const lv = levelOf(prog.xp); $('rkL').textContent = lv; $('rkN').textContent = `${rankOf(lv)}, ${prog.wins} ${prog.wins === 1 ? 'win' : 'wins'}`; $('rkB').style.width = (prog.xp - xpFor(lv)) / (xpFor(lv + 1) - xpFor(lv)) * 100 + '%';
