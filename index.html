@@ -161,6 +161,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
 @media(max-height:860px) and (min-aspect-ratio:1/1){.arenas button{aspect-ratio:2.7/1}h1{font-size:40px!important}#rank{margin-top:10px}.opts{gap:7px}.seg button{padding:4px}.trails button{height:28px}.trails button:before{inset:7px 10px}}@media(max-height:700px) and (min-aspect-ratio:1/1){#adesc{display:none}.arenas{grid-template-columns:repeat(4,1fr)}.arenas button{aspect-ratio:1.25/1}.arenas span{font-size:12px;padding:12px 6px 4px;line-height:1.1}}
 @media(prefers-reduced-motion:reduce){#banner.on{animation-name:bnr}@keyframes bnr{0%,100%{opacity:0}15%,80%{opacity:1}}}
 #ver{position:fixed;right:8px;bottom:4px;z-index:5;font:11px 'Oxanium',monospace;color:#ffffff55;pointer-events:none}body:not(.menu) #ver{display:none}
+.keys{font-size:13px;margin:-4px 0}.keys b{color:var(--ink);font-weight:600}@media(max-height:760px),(pointer:coarse){.keys{display:none}}
 
 </style>
 </head>
@@ -198,6 +199,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
       <label>Rules<div class="seg" id="segRules"></div></label>
       <label>Puck trail<div class="seg trails" id="segTrail"></div></label>
     </div>
+    <p class="keys">Keyboard: <b>Enter</b> play, <b>1-4</b> arena, <b>D</b> difficulty, <b>T</b> tour, <b>F</b> friend, <b>S</b> shop</p>
     <div class="cta">
       <button class="go" id="bPlay">Play</button>
       <button id="bTour">Tour</button>
@@ -247,7 +249,7 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
   <div id="shGrid"></div>
 </div>
 <div id="load"><b></b></div>
-<div id="ver">build 1218-1620</div>
+<div id="ver">build 1218-1625</div>
 
 <script type="importmap">
 {"imports":{
@@ -1085,6 +1087,12 @@ function point(e) {
 }
 addEventListener('pointermove', point); addEventListener('pointerdown', e => { audioOn(); point(e); if (state === 'replay' && !net.on && !e.target.closest('button')) endReplay(); });
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && e.target.id === 'iCode' && !$('bJoin').disabled) joinRoom($('iCode').value); return; } const k = e.key.toLowerCase(); keys[k] = true; audioOn(); if (k.startsWith('arrow')) e.preventDefault(); if ((k === 'p' || k === 'escape') && !e.repeat) togglePause(); if (k === ' ' && state === 'replay' && !net.on) endReplay(); });
+// the whole menu also works from the keyboard, in case the mouse ever does not
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('menu') || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || $('shop').classList.contains('on')) return;
+  const home = document.querySelector('#menu section:not([hidden])')?.dataset.tab === 'home', k = e.key.toLowerCase(), press = id => { e.preventDefault(); $(id).click(); };
+  if (home) { const i = '1234'.indexOf(k); if (i >= 0) { e.preventDefault(); $('arenas').children[i]?.click(); } else if (k === 'enter' && e.target.tagName !== 'BUTTON') press('bPlay'); else if (k === 't') press('bTour'); else if (k === 'f') press('bOnline'); else if (k === 's') press('bShop'); else if (k === 'd') { e.preventDefault(); const l = Object.keys(LEVELS); set.level = l[(l.indexOf(set.level) + 1) % l.length]; saveSet(); refreshMenu(); } }
+});
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const kv = [0, 0]; function aim(vx, vz, dt) { const k = 1 - Math.exp(-16 * dt); kv[0] += (vx - kv[0]) * k; kv[1] += (vz - kv[1]) * k; me.tx = clamp(me.x + kv[0] * dt, -HW, HW); me.tz = clamp(me.z + kv[1] * dt, RR, HL); }
 function keyMove(dt) {

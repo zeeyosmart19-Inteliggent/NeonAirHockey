@@ -692,6 +692,12 @@ function point(e) {
 }
 addEventListener('pointermove', point); addEventListener('pointerdown', e => { audioOn(); point(e); if (state === 'replay' && !net.on && !e.target.closest('button')) endReplay(); });
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && e.target.id === 'iCode' && !$('bJoin').disabled) joinRoom($('iCode').value); return; } const k = e.key.toLowerCase(); keys[k] = true; audioOn(); if (k.startsWith('arrow')) e.preventDefault(); if ((k === 'p' || k === 'escape') && !e.repeat) togglePause(); if (k === ' ' && state === 'replay' && !net.on) endReplay(); });
+// the whole menu also works from the keyboard, in case the mouse ever does not
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('menu') || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || $('shop').classList.contains('on')) return;
+  const home = document.querySelector('#menu section:not([hidden])')?.dataset.tab === 'home', k = e.key.toLowerCase(), press = id => { e.preventDefault(); $(id).click(); };
+  if (home) { const i = '1234'.indexOf(k); if (i >= 0) { e.preventDefault(); $('arenas').children[i]?.click(); } else if (k === 'enter' && e.target.tagName !== 'BUTTON') press('bPlay'); else if (k === 't') press('bTour'); else if (k === 'f') press('bOnline'); else if (k === 's') press('bShop'); else if (k === 'd') { e.preventDefault(); const l = Object.keys(LEVELS); set.level = l[(l.indexOf(set.level) + 1) % l.length]; saveSet(); refreshMenu(); } }
+});
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const kv = [0, 0]; function aim(vx, vz, dt) { const k = 1 - Math.exp(-16 * dt); kv[0] += (vx - kv[0]) * k; kv[1] += (vz - kv[1]) * k; me.tx = clamp(me.x + kv[0] * dt, -HW, HW); me.tz = clamp(me.z + kv[1] * dt, RR, HL); }
 function keyMove(dt) {

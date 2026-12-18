@@ -151,3 +151,4 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
 @media(max-height:860px) and (min-aspect-ratio:1/1){.arenas button{aspect-ratio:2.7/1}h1{font-size:40px!important}#rank{margin-top:10px}.opts{gap:7px}.seg button{padding:4px}.trails button{height:28px}.trails button:before{inset:7px 10px}}@media(max-height:700px) and (min-aspect-ratio:1/1){#adesc{display:none}.arenas{grid-template-columns:repeat(4,1fr)}.arenas button{aspect-ratio:1.25/1}.arenas span{font-size:12px;padding:12px 6px 4px;line-height:1.1}}
 @media(prefers-reduced-motion:reduce){#banner.on{animation-name:bnr}@keyframes bnr{0%,100%{opacity:0}15%,80%{opacity:1}}}
 #ver{position:fixed;right:8px;bottom:4px;z-index:5;font:11px 'Oxanium',monospace;color:#ffffff55;pointer-events:none}body:not(.menu) #ver{display:none}
+.keys{font-size:13px;margin:-4px 0}.keys b{color:var(--ink);font-weight:600}@media(max-height:760px),(pointer:coarse){.keys{display:none}}
