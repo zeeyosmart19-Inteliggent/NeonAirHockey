@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Air Hockey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07060f; --panel:#0f0b24; --grid:#1b1540;
+    --cyan:#00f0ff; --pink:#ff2bd6; --violet:#8a5cff; --white:#f4f1ff; --puck:#fff3b0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);
+    font-family:'Rajdhani',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%;cursor:none}
+  body.menu canvas,body.over canvas{cursor:default}
+  .orb{font-family:'Orbitron',sans-serif}
+
+  /* HUD */
+  #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;align-items:flex-start;
+    padding:14px 12px;pointer-events:none;transition:opacity .4s}
+  body.menu #hud{opacity:0}
+  .board{display:flex;align-items:center;gap:18px;padding:8px 26px;border-radius:16px;
+    background:rgba(15,11,36,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(138,92,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 0 20px rgba(138,92,255,.12)}
+  .side{display:flex;align-items:center;gap:12px}
+  .lbl{font-family:'Orbitron';font-weight:700;font-size:13px;letter-spacing:.2em}
+  .you .lbl{color:var(--cyan)} .cpu .lbl{color:var(--pink)}
+  .num{font-family:'Orbitron';font-weight:900;font-size:clamp(34px,6vw,54px);line-height:1;min-width:1.1ch;text-align:center}
+  .you .num{color:var(--cyan);text-shadow:0 0 14px var(--cyan),0 0 34px rgba(0,240,255,.5)}
+  .cpu .num{color:var(--pink);text-shadow:0 0 14px var(--pink),0 0 34px rgba(255,43,214,.5)}
+  .num.pop{animation:scorepop .6s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes scorepop{0%{transform:scale(.4)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+  .mid{display:flex;flex-direction:column;align-items:center;font-weight:600;letter-spacing:.18em;font-size:12px;color:#b9b0e6}
+  .mid b{font-family:'Orbitron';color:var(--white);font-size:12px}
+  #menuBtn{position:fixed;top:16px;right:16px;pointer-events:auto}
+  body.menu #menuBtn{display:none}
+
+  /* Buttons */
+  .btn{font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:.18em;font-size:14px;color:var(--white);
+    background:rgba(15,11,36,.7);border:1.5px solid var(--violet);border-radius:12px;padding:12px 22px;cursor:pointer;
+    transition:transform .18s,box-shadow .18s,border-color .18s,background .18s,color .18s;outline:none}
+  .btn:hover,.btn:focus-visible{transform:translateY(-2px) scale(1.04);border-color:var(--cyan);color:var(--cyan);
+    box-shadow:0 0 18px rgba(0,240,255,.55),0 0 42px rgba(0,240,255,.25),inset 0 0 14px rgba(0,240,255,.18)}
+  .btn:active{transform:scale(.97)}
+  .btn.small{font-size:11px;padding:8px 14px}
+  .btn.go{background:linear-gradient(135deg,var(--pink),var(--violet));border-color:transparent;color:#fff;font-size:18px;padding:16px 46px;
+    box-shadow:0 0 24px rgba(255,43,214,.55)}
+  .btn.go:hover{color:#fff;border-color:transparent;box-shadow:0 0 34px rgba(255,43,214,.9),0 0 70px rgba(255,43,214,.4)}
+  .btn.sel{border-color:var(--pink);color:var(--pink);background:rgba(255,43,214,.12);box-shadow:0 0 16px rgba(255,43,214,.5),inset 0 0 12px rgba(255,43,214,.2)}
+
+  /* Overlays */
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(7,6,15,.35),rgba(7,6,15,.88));
+    opacity:0;pointer-events:none;transition:opacity .45s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .card{text-align:center;padding:36px clamp(20px,5vw,56px);border-radius:24px;max-width:92vw;
+    background:rgba(15,11,36,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(138,92,255,.4);box-shadow:0 20px 70px rgba(0,0,0,.65),0 0 60px rgba(138,92,255,.18);
+    transform:translateY(14px) scale(.97);transition:transform .45s cubic-bezier(.2,1.2,.4,1)}
+  .overlay.show .card{transform:none}
+  h1{font-family:'Orbitron';font-weight:900;font-size:clamp(30px,7vw,68px);line-height:1.02;letter-spacing:.06em}
+  h1 .c{color:var(--cyan);text-shadow:0 0 12px var(--cyan),0 0 40px rgba(0,240,255,.6)}
+  h1 .p{color:var(--pink);text-shadow:0 0 12px var(--pink),0 0 40px rgba(255,43,214,.6)}
+  h1 .flick{display:inline-block;animation:flick 4s infinite}
+  @keyframes flick{0%,18%,22%,60%,64%,100%{opacity:1}20%,62%{opacity:.25}21%,63%{opacity:.8}}
+  .sub{margin-top:10px;letter-spacing:.35em;font-size:13px;font-weight:600;color:#b9b0e6}
+  .label{margin:28px 0 10px;letter-spacing:.3em;font-size:12px;font-weight:700;color:#8f86c4}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hint{margin-top:22px;font-size:14px;color:#9a91cf;letter-spacing:.06em}
+
+  /* Banner */
+  #banner{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;
+    font-family:'Orbitron';font-weight:900;font-size:clamp(46px,13vw,130px);letter-spacing:.08em;opacity:0}
+  #banner.on{animation:bpop .5s cubic-bezier(.2,1.5,.4,1) forwards}
+  @keyframes bpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+  #flash{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}
+  #flash.on{animation:fl .7s ease-out}
+  @keyframes fl{0%{opacity:.55}100%{opacity:0}}
+
+  #endTitle{margin-top:6px}
+  #endScore{font-family:'Orbitron';font-weight:700;font-size:clamp(26px,5vw,40px);margin:18px 0 6px;letter-spacing:.15em}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);
+    font-family:'Orbitron';letter-spacing:.4em;color:var(--cyan);transition:opacity .6s;z-index:5}
+  #loading.hide{opacity:0;pointer-events:none}
+</style>
+</head>
+<body class="menu">
+<div id="loading">LOADING…</div>
+
+<div id="hud">
+  <div class="board">
+    <div class="side you"><span class="lbl">YOU</span><span class="num" id="sYou">0</span></div>
+    <div class="mid"><span>FIRST TO <b>7</b></span><span id="diffTag">NORMAL</span></div>
+    <div class="side cpu"><span class="num" id="sCpu">0</span><span class="lbl">CPU</span></div>
+  </div>
+</div>
+<button class="btn small" id="menuBtn">MENU</button>
+
+<div id="banner"></div>
+<div id="flash"></div>
+
+<div class="overlay show" id="menu">
+  <div class="card">
+    <h1><span class="c">NEON</span><br><span class="p">AIR <span class="flick">H</span>OCKEY</span></h1>
+    <div class="sub">FIRST TO 7 WINS</div>
+    <div class="label">DIFFICULTY</div>
+    <div class="row" id="diffRow">
+      <button class="btn" data-d="easy">EASY</button>
+      <button class="btn sel" data-d="normal">NORMAL</button>
+      <button class="btn" data-d="hard">HARD</button>
+    </div>
+    <div class="row" style="margin-top:26px"><button class="btn go" id="playBtn">PLAY</button></div>
+    <div class="hint">Move your mouse or finger — your paddle stays on your half.</div>
+  </div>
+</div>
+
+<div class="overlay" id="end">
+  <div class="card">
+    <div class="sub" id="endKicker">FULL TIME</div>
+    <h1 id="endTitle"></h1>
+    <div id="endScore"></div>
+    <div class="row" style="margin-top:22px">
+      <button class="btn go" id="againBtn" style="font-size:16px;padding:14px 34px">PLAY AGAIN</button>
+      <button class="btn" id="toMenuBtn" style="padding:14px 26px">MENU</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================== CONSTANTS ============================== */
+const HW = 4, HL = 7;          // half width (x) and half length (z) of the playfield
+const GW = 1.55;               // half width of each goal mouth
+const PR = 0.36;               // puck radius
+const RR = 0.58;               // paddle radius
+const POST = 0.13;             // goal post radius
+const WALL_REST = 0.93;        // energy kept when the puck hits a rail
+const PADDLE_REST = 0.85;
+const MAX_PUCK = 20;
+const SUBSTEPS = 8;            // physics steps per frame -> puck can never skip through anything
+const WIN_SCORE = 7;
+const PLAYER_SPEED = 42;
+
+const COL = { cyan: 0x00f0ff, pink: 0xff2bd6, violet: 0x8a5cff, puck: 0xfff3b0 };
+
+const DIFFS = {
+  easy:   { label: 'EASY',   speed: 5.0,  predict: false, err: 0.9,  react: 4,  strike: 0.55 },
+  normal: { label: 'NORMAL', speed: 8.5,  predict: true,  err: 0.35, react: 8,  strike: 0.8 },
+  hard:   { label: 'HARD',   speed: 13.0, predict: true,  err: 0.08, react: 18, strike: 1.0 }
+};
+let level = 'normal';
+
+/* ============================== RENDERER ============================== */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07060f);
+scene.fog = new THREE.FogExp2(0x07060f, 0.02);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.6, 0.2);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+function fitCamera() {
+  const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  camera.aspect = aspect;
+  const elev = THREE.MathUtils.degToRad(63);
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const needV = 17.5, needH = 11.5;
+  const d = Math.max(needV / (2 * tan), needH / (2 * tan * aspect));
+  camera.position.set(0, Math.sin(elev) * d, Math.cos(elev) * d + 0.6);
+  camera.lookAt(0, 0, 0.6);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', fitCamera);
+fitCamera();
+
+/* ============================== LIGHTS ============================== */
+scene.add(new THREE.HemisphereLight(0x6a5cff, 0x10061f, 0.7));
+const key = new THREE.DirectionalLight(0xffffff, 0.5);
+key.position.set(3, 12, 6);
+scene.add(key);
+const puckLight = new THREE.PointLight(COL.puck, 9, 7, 2);
+puckLight.position.set(0, 1.0, 0);
+scene.add(puckLight);
+
+/* ============================== TABLE ============================== */
+function makeTableTexture() {
+  const W = 512, H = 896, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#150a2c'); grad.addColorStop(0.5, '#0a0a22'); grad.addColorStop(1, '#06182a');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  // air-hole dots
+  g.fillStyle = 'rgba(140,120,255,0.16)';
+  for (let y = 10; y < H; y += 20) for (let x = 10 + ((y / 20) % 2) * 10; x < W; x += 20) {
+    g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill();
+  }
+  const glow = (col, blur, fn) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = col; g.lineWidth = 5; fn(); g.restore(); };
+  // centre line + circle
+  glow('#8a5cff', 18, () => { g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke(); });
+  glow('#8a5cff', 18, () => { g.beginPath(); g.arc(W / 2, H / 2, 70, 0, 7); g.stroke(); });
+  g.fillStyle = '#8a5cff'; g.beginPath(); g.arc(W / 2, H / 2, 8, 0, 7); g.fill();
+  // goal creases (top = CPU/pink, bottom = you/cyan)
+  glow('#ff2bd6', 20, () => { g.beginPath(); g.arc(W / 2, 0, 165, 0, Math.PI); g.stroke(); });
+  glow('#00f0ff', 20, () => { g.beginPath(); g.arc(W / 2, H, 165, Math.PI, 2 * Math.PI); g.stroke(); });
+  // faint face-off dots
+  g.fillStyle = 'rgba(255,43,214,.5)'; [[W * .25, H * .25], [W * .75, H * .25]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(0,240,255,.5)'; [[W * .25, H * .75], [W * .75, H * .75]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.fill(); });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const surface = new THREE.Mesh(
+  new THREE.PlaneGeometry(HW * 2, HL * 2),
+  new THREE.MeshStandardMaterial({ map: makeTableTexture(), roughness: 0.28, metalness: 0.35 })
+);
+surface.rotation.x = -Math.PI / 2;
+scene.add(surface);
+
+// dark body
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(HW * 2 + 1.5, 0.6, HL * 2 + 3.4),
+  new THREE.MeshStandardMaterial({ color: 0x0b0818, roughness: 0.6, metalness: 0.5 })
+);
+body.position.y = -0.32;
+scene.add(body);
+
+// floor + grid
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ color: 0x05040c }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -1.4; scene.add(floor);
+const grid = new THREE.GridHelper(120, 60, 0x4a1d99, 0x1e0f4a);
+grid.position.y = -1.39; grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
+
+// glowing rails (each its own material so it can flash on impact)
+const rails = {};
+const flash = {};
+function addRail(id, w, h, d, x, z, color) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x120a26, emissive: color, emissiveIntensity: 1.5, roughness: 0.4, metalness: 0.3 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, h / 2, z);
+  scene.add(m);
+  rails[id] = { mat, base: 1.5 };
+  flash[id] = 0;
+}
+const T = 0.36, RH = 0.5, L2 = HL + T;
+// side rails split at centre: near half cyan (yours), far half pink (CPU)
+addRail('LP', T, RH, HL + T / 2, -HW - T / 2, (HL + T / 2) / 2 - 0, COL.cyan);
+addRail('RP', T, RH, HL + T / 2, HW + T / 2, (HL + T / 2) / 2, COL.cyan);
+addRail('LC', T, RH, HL + T / 2, -HW - T / 2, -(HL + T / 2) / 2, COL.pink);
+addRail('RC', T, RH, HL + T / 2, HW + T / 2, -(HL + T / 2) / 2, COL.pink);
+// end rails, with a gap for each goal
+const endW = HW + T - GW, endX = GW + endW / 2;
+addRail('EPL', endW, RH, T, -endX, HL + T / 2, COL.cyan);
+addRail('EPR', endW, RH, T, endX, HL + T / 2, COL.cyan);
+addRail('ECL', endW, RH, T, -endX, -HL - T / 2, COL.pink);
+addRail('ECR', endW, RH, T, endX, -HL - T / 2, COL.pink);
+
+// goals: recessed pocket, glowing back strip, bright posts
+function addGoal(sign, color) {
+  const col = new THREE.Color(color);
+  const pocket = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, 1.7),
+    new THREE.MeshStandardMaterial({ color: 0x020208, emissive: col, emissiveIntensity: 0.18, roughness: 0.6 }));
+  pocket.rotation.x = -Math.PI / 2; pocket.position.set(0, 0.002, sign * (HL + 0.85)); scene.add(pocket);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(GW * 2 + 0.4, 0.6, 0.16),
+    new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.8) }));
+  back.position.set(0, 0.3, sign * (HL + 1.7)); scene.add(back);
+  for (const s of [-1, 1]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 1.7),
+      new THREE.MeshStandardMaterial({ color: 0x120a26, emissive: col, emissiveIntensity: 1.2 }));
+    side.position.set(s * (GW + 0.07 - 0.0), 0.25, sign * (HL + 0.85)); scene.add(side);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(POST, POST, 0.6, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    post.position.set(s * GW, 0.3, sign * HL); scene.add(post);
+  }
+  const gl = new THREE.PointLight(color, 5, 6, 2);
+  gl.position.set(0, 0.8, sign * (HL + 1)); scene.add(gl);
+}
+addGoal(1, COL.cyan);
+addGoal(-1, COL.pink);
+
+/* ============================== SHADOW BLOB ============================== */
+const blobTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  r.addColorStop(0, 'rgba(0,0,0,.75)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+function makeBlob(size) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.006; scene.add(m); return m;
+}
+
+/* ============================== PADDLES & PUCK ============================== */
+function makePaddle(color) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR + 0.04, 0.2, 40),
+    new THREE.MeshStandardMaterial({ color: 0x14102c, roughness: 0.3, metalness: 0.7 }));
+  base.position.y = 0.1; g.add(base);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(RR - 0.04, 0.05, 12, 48),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2) }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.21; g.add(ring);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.26, 28),
+    new THREE.MeshStandardMaterial({ color: 0x1a1438, emissive: color, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.6 }));
+  knob.position.y = 0.33; g.add(knob);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x1a1438, emissive: color, emissiveIntensity: 1.2 }));
+  cap.position.y = 0.46; g.add(cap);
+  scene.add(g);
+  return g;
+}
+const you = { x: 0, z: HL - 2, vx: 0, vz: 0, tx: 0, tz: HL - 2, mesh: makePaddle(COL.cyan), blob: makeBlob(RR * 3.2) };
+const cpu = { x: 0, z: -HL + 2, vx: 0, vz: 0, tx: 0, tz: -HL + 2, mesh: makePaddle(COL.pink), blob: makeBlob(RR * 3.2) };
+
+const puck = { x: 0, z: 0, vx: 0, vz: 0 };
+const puckMesh = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 0.14, 36),
+    new THREE.MeshStandardMaterial({ color: 0xfff6c8, emissive: COL.puck, emissiveIntensity: 1.1, roughness: 0.3 }));
+  body.position.y = 0.07; puckMesh.add(body);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(PR - 0.03, 0.03, 8, 40),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe27a).multiplyScalar(2.5) }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.145; puckMesh.add(ring);
+  scene.add(puckMesh);
+}
+const puckBlob = makeBlob(PR * 3);
+
+/* ============================== AUDIO ============================== */
+let actx = null;
+function beep(freq, dur = 0.08, type = 'sine', vol = 0.08, slide = 0) {
+  if (!actx) return;
+  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  wall: s => beep(300 + s * 14, 0.07, 'triangle', 0.06 + Math.min(s, 20) * 0.003),
+  paddle: s => { beep(160 + s * 10, 0.1, 'square', 0.05, -60); },
+  tick: () => beep(520, 0.12, 'sine', 0.07),
+  go: () => beep(880, 0.28, 'sine', 0.09),
+  goal: win => [0, 1, 2].forEach(i => setTimeout(() => beep(win ? 440 * Math.pow(1.26, i) : 330 / Math.pow(1.19, i), 0.2, 'sawtooth', 0.06), i * 110)),
+  win: () => [0, 1, 2, 3].forEach(i => setTimeout(() => beep(392 * Math.pow(1.25, i), 0.25, 'triangle', 0.09), i * 140))
+};
+
+/* ============================== INPUT ============================== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pointerToTable(e) {
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  if (Math.abs(d.y) < 1e-5) return;
+  const t = -o.y / d.y;
+  you.tx = o.x + d.x * t;
+  you.tz = o.z + d.z * t;
+}
+window.addEventListener('pointermove', pointerToTable);
+window.addEventListener('pointerdown', e => {
+  pointerToTable(e);
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+  if (actx && actx.state === 'suspended') actx.resume();
+});
+
+/* ============================== PHYSICS ============================== */
+function hitRail(id, speed) {
+  if (speed < 1.2) return;
+  flash[id] = Math.min(3, 1 + speed * 0.12);
+  sfx.wall(speed);
+}
+function capSpeed() {
+  const s = Math.hypot(puck.vx, puck.vz);
+  if (s > MAX_PUCK) { puck.vx *= MAX_PUCK / s; puck.vz *= MAX_PUCK / s; }
+}
+
+function stepPhysics(dt) {
+  puck.x += puck.vx * dt;
+  puck.z += puck.vz * dt;
+  const drag = Math.exp(-0.22 * dt);
+  puck.vx *= drag; puck.vz *= drag;
+
+  // side rails
+  if (puck.x < -HW + PR) { puck.x = -HW + PR; hitRail(puck.z > 0 ? 'LP' : 'LC', Math.abs(puck.vx)); puck.vx = Math.abs(puck.vx) * WALL_REST; }
+  else if (puck.x > HW - PR) { puck.x = HW - PR; hitRail(puck.z > 0 ? 'RP' : 'RC', Math.abs(puck.vx)); puck.vx = -Math.abs(puck.vx) * WALL_REST; }
+
+  // end rails (only where there's no goal mouth)
+  if (Math.abs(puck.x) >= GW) {
+    if (puck.z > HL - PR && puck.z < HL + 0.5) {
+      puck.z = HL - PR; hitRail(puck.x < 0 ? 'EPL' : 'EPR', Math.abs(puck.vz)); puck.vz = -Math.abs(puck.vz) * WALL_REST;
+    } else if (puck.z < -HL + PR && puck.z > -HL - 0.5) {
+      puck.z = -HL + PR; hitRail(puck.x < 0 ? 'ECL' : 'ECR', Math.abs(puck.vz)); puck.vz = Math.abs(puck.vz) * WALL_REST;
+    }
+  }
+  // goal posts
+  for (const px of [-GW, GW]) for (const pz of [-HL, HL]) {
+    const dx = puck.x - px, dz = puck.z - pz, d = Math.hypot(dx, dz), min = PR + POST;
+    if (d < min && d > 1e-6) {
+      const nx = dx / d, nz = dz / d;
+      puck.x = px + nx * min; puck.z = pz + nz * min;
+      const vn = puck.vx * nx + puck.vz * nz;
+      if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vz -= 1.9 * vn * nz; sfx.wall(Math.abs(vn)); }
+    }
+  }
+
+  collidePaddle(you); collidePaddle(cpu);
+  // second pass in case a wall pushed the puck back into a paddle
+  collidePaddle(you); collidePaddle(cpu);
+  capSpeed();
+}
+
+function collidePaddle(p) {
+  const dx = puck.x - p.x, dz = puck.z - p.z, min = PR + RR;
+  const d = Math.hypot(dx, dz);
+  if (d >= min) return;
+  let nx, nz;
+  if (d < 1e-6) { nx = 0; nz = p === you ? -1 : 1; } else { nx = dx / d; nz = dz / d; }
+  puck.x = p.x + nx * min; puck.z = p.z + nz * min;
+  const rvx = puck.vx - p.vx, rvz = puck.vz - p.vz;
+  const vn = rvx * nx + rvz * nz;
+  if (vn < 0) {
+    puck.vx -= (1 + PADDLE_REST) * vn * nx;
+    puck.vz -= (1 + PADDLE_REST) * vn * nz;
+    if (-vn > 1) sfx.paddle(-vn);
+    p.hit = 1;
+  }
+}
+
+function movePaddle(p, tx, tz, maxSpeed, dt) {
+  let dx = tx - p.x, dz = tz - p.z;
+  const d = Math.hypot(dx, dz), step = maxSpeed * dt;
+  if (d > step) { dx *= step / d; dz *= step / d; }
+  p.vx = dx / dt; p.vz = dz / dt;
+  p.x += dx; p.z += dz;
+}
+
+/* ============================== OPPONENT AI ============================== */
+function fold(x, lim) {                 // mirror a coordinate off the side rails
+  const w = 2 * lim, m = 2 * w;
+  let v = ((x + lim) % m + m) % m;
+  if (v > w) v = m - v;
+  return v - lim;
+}
+const AI_X = HW - RR, AI_ZMIN = -HL + RR + 0.05, AI_ZMAX = -RR - 0.06;
+let aiTime = 0, aiSide = 1;
+
+function updateAI(dt, active) {
+  const D = DIFFS[level];
+  aiTime += dt;
+  let tx = 0, tz = -HL + 1.7;                   // home position
+  if (active) {
+    const homeZ = -HL + 1.7;
+    const comingFast = puck.vz < -5 && puck.z > -HL + 2.5;
+    if (puck.z > 0.3 || comingFast) {
+      // DEFEND: cover the goal, predicting the bounce on Normal/Hard
+      let px = puck.x;
+      if (D.predict && puck.vz < -0.5) {
+        const t = Math.max(0, (puck.z - homeZ) / -puck.vz);
+        px = fold(puck.x + puck.vx * t, HW - PR);
+      }
+      tx = px * 0.97 + Math.sin(aiTime * 1.9) * D.err;
+      tz = homeZ + (puck.z < 3 && D.predict ? 0.8 : 0);
+    } else {
+      // ATTACK: get behind the puck, then drive through it towards your goal
+      const aimX = Math.sin(aiTime * 0.7) * GW * 0.8;
+      let dx = aimX - puck.x, dz = HL - puck.z;
+      if (puck.z < -HL + 1.3) { dx = (puck.x > 0 ? -1 : 1) * 3; dz = 1; }   // puck hugging our back wall: knock it sideways
+      const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
+      const rx = cpu.x - puck.x, rz = cpu.z - puck.z;
+      const along = rx * dx + rz * dz;            // <0 : we are behind the puck
+      const lateral = rx * (-dz) + rz * dx;       // sideways offset from the shot line
+      if (along < -0.25 && Math.abs(lateral) < 1.0) {
+        tx = puck.x + dx * 0.7; tz = puck.z + dz * 0.7;                // strike
+      } else if (along > -0.9 && Math.abs(lateral) < 1.9) {
+        // we're in front of / beside the puck: swing wide around it instead of getting stuck
+        if (Math.abs(lateral) > 0.05) aiSide = Math.sign(lateral);
+        const px = -dz * aiSide, pz = dx * aiSide;   // sideways direction, on the side we are already on
+        tx = puck.x + px * 1.9 - dx * 1.0; tz = puck.z + pz * 1.9 - dz * 1.0;
+      } else {
+        tx = puck.x - dx * 1.5; tz = puck.z - dz * 1.5;                // staging point behind the puck
+      }
+    }
+  }
+  tx = THREE.MathUtils.clamp(tx, -AI_X, AI_X);
+  tz = THREE.MathUtils.clamp(tz, AI_ZMIN, AI_ZMAX);
+  // react smoothing (Easy is lazier)
+  const k = 1 - Math.exp(-D.react * dt);
+  cpu.tx += (tx - cpu.tx) * k; cpu.tz += (tz - cpu.tz) * k;
+}
+
+/* ============================== GAME STATE ============================== */
+const $ = id => document.getElementById(id);
+const sYou = $('sYou'), sCpu = $('sCpu'), banner = $('banner'), flashEl = $('flash');
+let state = 'menu';            // menu | countdown | play | goal | over
+let score = { you: 0, cpu: 0 };
+let timer = 0, lastTick = 0, serveTo = 'you', goalBy = null, sink = 0, stall = 0, bannerTO = 0;
+
+function setScore() {
+  const a = sYou.textContent, b = sCpu.textContent;
+  sYou.textContent = score.you; sCpu.textContent = score.cpu;
+  if (a != score.you) pop(sYou); if (b != score.cpu) pop(sCpu);
+}
+function pop(el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+function showBanner(text, color, hold) {
+  clearTimeout(bannerTO);
+  banner.textContent = text;
+  banner.style.color = color;
+  banner.style.textShadow = `0 0 18px ${color}, 0 0 60px ${color}`;
+  banner.classList.remove('on'); void banner.offsetWidth; banner.classList.add('on');
+  if (hold) bannerTO = setTimeout(() => { banner.classList.remove('on'); banner.style.opacity = 0; }, hold);
+}
+function hideBanner() { clearTimeout(bannerTO); banner.classList.remove('on'); banner.style.opacity = 0; }
+function flashScreen(color) { flashEl.style.background = `radial-gradient(circle, ${color}, transparent 70%)`; flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); }
+
+function setBody(cls) { document.body.className = cls; }
+
+function placeServe() {
+  puck.x = 0; puck.vx = 0; puck.vz = 0;
+  puck.z = serveTo === 'you' ? 3.2 : -3.2;
+  puckMesh.scale.setScalar(1); puckMesh.position.y = 0;
+  puckMesh.visible = true; stall = 0;
+}
+function startCountdown() {
+  placeServe();
+  state = 'countdown'; timer = 2.4; lastTick = 4;
+  setBody('play');
+}
+function newMatch() {
+  score = { you: 0, cpu: 0 }; setScore();
+  serveTo = Math.random() < 0.5 ? 'you' : 'cpu';
+  $('menu').classList.remove('show'); $('end').classList.remove('show');
+  $('diffTag').textContent = DIFFS[level].label;
+  startCountdown();
+}
+function goMenu() {
+  state = 'menu'; setBody('menu'); hideBanner();
+  $('end').classList.remove('show'); $('menu').classList.add('show');
+  puck.x = puck.z = puck.vx = puck.vz = 0; puckMesh.visible = true; puckMesh.scale.setScalar(1); puckMesh.position.y = 0;
+}
+
+function scoreGoal(by) {
+  state = 'goal'; timer = 1.7; goalBy = by; sink = 0;
+  puck.vx *= 0.15; puck.vz *= 0.15;
+  if (by === 'you') { score.you++; serveTo = 'cpu'; } else { score.cpu++; serveTo = 'you'; }
+  setScore();
+  const col = by === 'you' ? '#00f0ff' : '#ff2bd6';
+  const finished = score.you >= WIN_SCORE || score.cpu >= WIN_SCORE;
+  showBanner(by === 'you' ? 'GOAL!' : 'CPU SCORES', col, 1400);
+  flashScreen(by === 'you' ? 'rgba(0,240,255,.8)' : 'rgba(255,43,214,.8)');
+  sfx.goal(by === 'you');
+  if (finished) timer = 1.5;
+}
+function endMatch() {
+  state = 'over'; setBody('over'); hideBanner();
+  const won = score.you > score.cpu;
+  const t = $('endTitle');
+  t.innerHTML = won ? '<span class="c">YOU WIN!</span>' : '<span class="p">CPU WINS</span>';
+  $('endKicker').textContent = won ? 'VICTORY' : 'GAME OVER';
+  $('endScore').innerHTML = `<span style="color:var(--cyan)">${score.you}</span> <span style="opacity:.5">:</span> <span style="color:var(--pink)">${score.cpu}</span>`;
+  $('end').classList.add('show');
+  if (won) sfx.win(); else sfx.goal(false);
+  flashScreen(won ? 'rgba(0,240,255,.7)' : 'rgba(255,43,214,.7)');
+}
+
+/* ---- UI wiring ---- */
+document.querySelectorAll('#diffRow .btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#diffRow .btn').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel'); level = b.dataset.d; $('diffTag').textContent = DIFFS[level].label; beep(600, 0.06, 'sine', 0.05);
+}));
+$('playBtn').addEventListener('click', newMatch);
+$('againBtn').addEventListener('click', newMatch);
+$('toMenuBtn').addEventListener('click', goMenu);
+$('menuBtn').addEventListener('click', goMenu);
+
+/* ============================== MAIN LOOP ============================== */
+const clock = new THREE.Clock();
+const PX = HW - RR;
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 1 / 30);
+
+  // timers / state machine
+  if (state === 'countdown') {
+    timer -= dt;
+    const n = Math.ceil(timer / 0.8);
+    if (timer > 0 && n !== lastTick && n >= 1) { lastTick = n; showBanner(String(n), '#f4f1ff', 0); sfx.tick(); }
+    if (timer <= 0) { state = 'play'; showBanner('GO!', '#ff2bd6', 550); sfx.go(); }
+  } else if (state === 'goal') {
+    timer -= dt; sink = Math.min(1, sink + dt * 2.2);
+    puckMesh.scale.setScalar(Math.max(0.01, 1 - sink)); puckMesh.position.y = -sink * 0.4;
+    if (timer <= 0) {
+      if (score.you >= WIN_SCORE || score.cpu >= WIN_SCORE) endMatch();
+      else startCountdown();
+    }
+  }
+
+  // AI target for this frame
+  updateAI(dt, state === 'play');
+
+  // clamp player's target to their half, then run physics in small steps
+  you.tx = THREE.MathUtils.clamp(you.tx, -PX, PX);
+  you.tz = THREE.MathUtils.clamp(you.tz, RR + 0.05, HL - RR - 0.05);
+  const h = dt / SUBSTEPS;
+  const live = state === 'play' || state === 'goal';
+  for (let i = 0; i < SUBSTEPS; i++) {
+    movePaddle(you, you.tx, you.tz, PLAYER_SPEED, h);
+    movePaddle(cpu, cpu.tx, cpu.tz, DIFFS[level].speed, h);
+    if (state === 'play') {
+      stepPhysics(h);
+      if (puck.z > HL + PR) { scoreGoal('cpu'); break; }
+      if (puck.z < -HL - PR) { scoreGoal('you'); break; }
+    } else if (state === 'goal') {
+      puck.x += puck.vx * h; puck.z += puck.vz * h;
+    }
+  }
+
+  // referee nudge if the puck dies somewhere (e.g. jammed in a corner)
+  if (state === 'play') {
+    if (Math.hypot(puck.vx, puck.vz) < 0.35) stall += dt; else stall = 0;
+    if (stall > 2.4) {
+      stall = 0;
+      puck.vx = -Math.sign(puck.x || 1) * 2.2; puck.vz = puck.z > 0 ? -3.5 : 3.5;
+    }
+  }
+
+  // ---- sync visuals ----
+  you.mesh.position.set(you.x, 0, you.z);
+  cpu.mesh.position.set(cpu.x, 0, cpu.z);
+  you.blob.position.x = you.x; you.blob.position.z = you.z;
+  cpu.blob.position.x = cpu.x; cpu.blob.position.z = cpu.z;
+  for (const p of [you, cpu]) { // little squash when hitting the puck
+    p.hit = (p.hit || 0) * Math.exp(-10 * dt);
+    p.mesh.scale.set(1 + p.hit * 0.08, 1 - p.hit * 0.1, 1 + p.hit * 0.08);
+  }
+  puckMesh.position.x = puck.x; puckMesh.position.z = puck.z;
+  puckBlob.position.x = puck.x; puckBlob.position.z = puck.z;
+  puckBlob.visible = state !== 'goal' || sink < 0.3;
+  puckLight.position.x = puck.x; puckLight.position.z = puck.z;
+  puckLight.intensity = state === 'goal' ? 9 * (1 - sink) : 9;
+  const sp = Math.hypot(puck.vx, puck.vz);
+  puckMesh.rotation.y += dt * (2 + sp * 0.6);
+
+  // rail flash decay
+  for (const id in rails) {
+    flash[id] *= Math.exp(-7 * dt);
+    rails[id].mat.emissiveIntensity = rails[id].base + flash[id] * 2.2;
+  }
+  // gentle idle pulse on the table glow
+  bloom.strength = 0.85 + Math.sin(performance.now() / 900) * 0.06;
+
+  composer.render();
+}
+
+// initial placement
+placeServe(); puckMesh.visible = true;
+document.getElementById('loading').classList.add('hide');
+frame();
+</script>
+</body>
+</html>
