@@ -152,3 +152,15 @@ input{padding:12px 14px;border-radius:11px;background:#0006;box-shadow:inset 0 0
 @media(prefers-reduced-motion:reduce){#banner.on{animation-name:bnr}@keyframes bnr{0%,100%{opacity:0}15%,80%{opacity:1}}}
 #ver{position:fixed;right:8px;bottom:4px;z-index:5;font:11px 'Oxanium',monospace;color:#ffffff55;pointer-events:none}body:not(.menu) #ver{display:none}
 .keys{font-size:13px;margin:-4px 0}.keys b{color:var(--ink);font-weight:600}@media(max-height:760px),(pointer:coarse){.keys{display:none}}
+
+#shMode{flex:none}#shMode button{padding:7px 18px}
+#shCan{display:none;position:relative;width:100%;max-width:560px;aspect-ratio:680/460;max-height:100%;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--r) 50%,transparent))}
+#shView.anim #shImg{display:none}#shView.anim #shCan{display:block}
+.card canvas{height:122px;width:100%;object-fit:contain;margin-bottom:5px;transition:transform .2s}.card:hover canvas{transform:scale(1.06)}
+#shStage:after{content:'';position:absolute;inset:8% 12%;pointer-events:none;background:conic-gradient(from 0deg,transparent,color-mix(in srgb,var(--r) 22%,transparent),transparent 18%,transparent 50%,color-mix(in srgb,var(--r) 18%,transparent),transparent 68%);filter:blur(22px);border-radius:50%;animation:sp 12s linear infinite;opacity:0}
+#shView.r2 #shStage:after,#shView.r3 #shStage:after,#shView.r4 #shStage:after,#shView.r5 #shStage:after{opacity:1}
+.card.r3:after,.card.r4:after,.card.r5:after,.card.r6:after{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#ffffff2e 50%,transparent 62%) -160% 0/250% 100% no-repeat;animation:shn 3.6s ease-in-out infinite}
+@keyframes shn{55%,100%{background-position:260% 0}}
+@media(max-aspect-ratio:1/1){#shMode button{padding:6px 10px}.card canvas{height:84px}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){.card canvas{height:84px}}
+@media(prefers-reduced-motion:reduce){#shStage:after,.card:after{animation:none!important}}
